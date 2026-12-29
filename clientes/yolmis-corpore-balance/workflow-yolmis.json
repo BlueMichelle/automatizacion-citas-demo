@@ -1,0 +1,130 @@
+{
+  "name": "Yolmis Corpore Balance — consultas y reservas",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "yolmis-corpore-balance",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-demo",
+      "name": "Recibir consulta",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const entrada = $input.first().json.body ?? $input.first().json;\nconst mensaje = (entrada.mensaje || '').toLowerCase();\nconst ingles = /\\b(price|how much|book|booking|available|massage|tomorrow|today|villa|golf)\\b/.test(mensaje) && !/precio|cuesta|reservar|masaje/.test(mensaje);\nconst servicios = ['masaje terapéutico','masaje terapeutico','tejido profundo','deep tissue','masaje deportivo','sports massage','masaje relajante','relaxing massage'];\nconst servicio = servicios.find(s => mensaje.includes(s)) || entrada.servicio || '';\nlet intencion = 'consulta_general';\nlet respuesta = ingles\n  ? 'Thank you for writing to Yolmis Corpore Balance. I have registered your request and Yolmis will confirm shortly. Could you share your name, phone, preferred day and the area (La Manga Club, Mar Menor, Cartagena...)?'\n  : 'Gracias por escribir a Yolmis Corpore Balance. Te dejo registrada la solicitud y Yolmis te confirma enseguida. ¿Me dices tu nombre, teléfono, día preferido y zona (La Manga Club, Mar Menor, Cartagena...)?';\nif (/precio|cuesta|cuánto|cuanto|price|how much|cost/.test(mensaje)) {\n  intencion = 'precio_duracion';\n  respuesta = ingles\n    ? 'Thank you! Sessions are personalised (therapeutic, deep tissue, sports or relaxing massage) at your villa or home in La Manga Club, Mar Menor and Cartagena area. Yolmis will confirm the price for your session type and duration. Could you share your name, phone and preferred day?'\n    : '¡Gracias! Las sesiones son personalizadas (masaje terapéutico, tejido profundo, deportivo o relajante) a domicilio en La Manga Club, Mar Menor y zona de Cartagena. Yolmis te confirma el precio según tipo de sesión y duración. ¿Me dices tu nombre, teléfono y día preferido?';\n} else if (/cancelar|cambiar|anular|cancel|reschedule/.test(mensaje)) {\n  intencion = 'cambio_cancelacion';\n  respuesta = ingles\n    ? 'Of course, I will pass this to Yolmis personally to change or cancel your appointment. Could you confirm your name and phone?'\n    : 'Claro, te paso con Yolmis en persona para cambiar o cancelar tu cita. ¿Me confirmas tu nombre y teléfono?';\n} else if (/reservar|cita|hueco|disponible|book|booking|available|appointment/.test(mensaje)) {\n  intencion = 'reserva';\n  respuesta = ingles\n    ? 'Perfect, I have registered your request and Yolmis will confirm availability shortly. Could you share your name, phone, preferred day and where the session would be (villa/home and area)?'\n    : 'Perfecto, te lo dejo registrado y Yolmis te confirma la disponibilidad enseguida. ¿Me dices tu nombre, teléfono, día preferido y dónde sería la sesión (villa/domicilio y zona)?';\n} else if (/horario|dónde|donde|zona|domicilio|where|area|home|villa/.test(mensaje)) {\n  intencion = 'horario_ubicacion';\n  respuesta = ingles\n    ? 'Sessions are at your villa or home in La Manga Club, La Manga, Los Belones, Cabo de Palos, Cartagena and surrounding areas, with flexible appointments. Which area and day would suit you?'\n    : 'Las sesiones son a domicilio en La Manga Club, La Manga, Los Belones, Cabo de Palos, Cartagena y alrededores, con horarios flexibles. ¿Qué zona y día te vendrían bien?';\n}\nreturn [{ json: {\n  fecha: new Date().toISOString(),\n  canal: entrada.canal || 'instagram',\n  nombre: entrada.nombre || '',\n  telefono: entrada.telefono || '',\n  servicio: servicio,\n  dia_preferido: entrada.dia_preferido || '',\n  mensaje: entrada.mensaje || '',\n  intencion,\n  respuesta_sugerida: respuesta,\n  estado: 'pendiente_de_confirmar'\n}}];"
+      },
+      "id": "clasificar",
+      "name": "Clasificar y responder",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "PEGA_AQUI_ID_HOJA_GOOGLE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Solicitudes",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fecha": "={{ $json.fecha }}",
+            "canal": "={{ $json.canal }}",
+            "nombre": "={{ $json.nombre }}",
+            "telefono": "={{ $json.telefono }}",
+            "servicio": "={{ $json.servicio }}",
+            "dia_preferido": "={{ $json.dia_preferido }}",
+            "mensaje": "={{ $json.mensaje }}",
+            "intencion": "={{ $json.intencion }}",
+            "respuesta_sugerida": "={{ $json.respuesta_sugerida }}",
+            "estado": "={{ $json.estado }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "sheets",
+      "name": "Registrar en Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        0
+      ],
+      "notes": "Conecta tu cuenta de Google y pega el ID de la hoja. Columnas: fecha, canal, nombre, telefono, servicio, dia_preferido, mensaje, intencion, respuesta_sugerida, estado"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ respuesta: $json.respuesta_sugerida, estado: $json.estado }) }}",
+        "options": {}
+      },
+      "id": "responder",
+      "name": "Devolver respuesta",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Recibir consulta": {
+      "main": [
+        [
+          {
+            "node": "Clasificar y responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificar y responder": {
+      "main": [
+        [
+          {
+            "node": "Registrar en Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar en Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Devolver respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
