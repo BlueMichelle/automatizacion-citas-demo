@@ -1,0 +1,173 @@
+{
+  "name": "Demo citas — Recordatorios día antes (ES/EN)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 10,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "horario",
+      "name": "Cada día a las 10:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "notes": "Ajusta la hora a tu zona horaria en los ajustes del workflow (Europe/Madrid)."
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "PEGA_AQUI_ID_HOJA_GOOGLE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Solicitudes",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "leer-solicitudes-de-google-sheets",
+      "name": "Leer solicitudes de Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        0
+      ],
+      "notes": "Conecta tu cuenta de Google y pega el ID de la hoja. Columnas necesarias: nombre, telefono, servicio, estado, fecha_cita (AAAA-MM-DD), hora_cita, idioma (es/en), recordatorio_enviado."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Recordatorios: solo prepara mensajes con datos ya confirmados en la hoja.\n// No inventa hora, servicio ni disponibilidad. Si falta un dato clave,\n// la fila se descarta de esta pasada y queda para revisión de una persona.\nconst manana = new Date(); manana.setDate(manana.getDate()+1);\nconst iso = d => d.toISOString().slice(0,10);\nconst fechaManana = iso(manana);\nconst ahora = Date.now();\nconst salida = [];\nfor (const item of $input.all()) {\n  const r = item.json;\n  const estado = String(r.estado||'').toLowerCase();\n  const ya = String(r.recordatorio_enviado||'').toLowerCase();\n  if (estado !== 'confirmada' && estado !== 'confirmado') continue;\n  if (['si','sí','true','1','enviado'].includes(ya)) continue;\n  // fecha_cita: AAAA-MM-DD o fecha/hora ISO. Sin fecha clara, no se envía nada.\n  const fc = String(r.fecha_cita||'').trim();\n  if (!fc) continue;\n  const fecha = fc.slice(0,10);\n  const ms = Date.parse(fc.length>10 ? fc : fc+'T12:00:00');\n  const en24h = !isNaN(ms) && ms>ahora && ms-ahora<=24*60*60*1000;\n  if (fecha !== fechaManana && !en24h) continue;\n  if (!r.nombre || !r.servicio || !r.telefono) continue; // falta dato: lo revisa una persona\n  const hora = String(r.hora_cita||'').trim();\n  const idioma = String(r.idioma||'es').toLowerCase().startsWith('en') ? 'en' : 'es';\n  const cuandoEs = hora ? `mañana (${fecha}) a las ${hora}` : `mañana (${fecha})`;\n  const cuandoEn = hora ? `tomorrow (${fecha}) at ${hora}` : `tomorrow (${fecha})`;\n  const mensaje = idioma==='en'\n    ? `Hi ${r.nombre}, a quick reminder of your ${r.servicio} appointment ${cuandoEn}. If you need to change it, just reply to this message and we will help you. See you soon!`\n    : `Hola ${r.nombre}, te recordamos tu cita de ${r.servicio} ${cuandoEs}. Si necesitas cambiarla, responde a este mensaje y te ayudamos. ¡Hasta pronto!`;\n  salida.push({json:{...r, idioma, mensaje_recordatorio:mensaje,\n    recordatorio_enviado:'pendiente_de_envio',\n    aviso_negocio:`[Recordatorio] ${r.nombre} · ${r.servicio} · ${fecha}${hora?' '+hora:''} · ${r.telefono}`}});\n}\nreturn salida;"
+      },
+      "id": "filtrar",
+      "name": "Filtrar citas de mañana y preparar mensaje",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "notes": "Solo estado=confirmada, cita mañana o en 24 h y sin recordatorio previo. Sin datos claros no prepara nada."
+    },
+    {
+      "parameters": {
+        "sendTo": "PEGA_AQUI_DESTINO_DEL_RECORDATORIO",
+        "subject": "={{ 'Recordatorio de cita · ' + $json.nombre }}",
+        "message": "={{ $json.mensaje_recordatorio }}",
+        "options": {}
+      },
+      "id": "enviar",
+      "name": "Enviar recordatorio (activar al configurar)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        0
+      ],
+      "disabled": true,
+      "notes": "DESACTIVADO a propósito. Es un placeholder: conecta aquí el canal real del negocio (Gmail, WhatsApp Business, etc.), pon el destino y actívalo junto con el nodo de marcar. Nunca actives el marcado sin el envío."
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "PEGA_AQUI_ID_HOJA_GOOGLE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Solicitudes",
+          "mode": "name"
+        },
+        "options": {},
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "recordatorio_enviado": "si"
+          },
+          "matchingColumns": [
+            "telefono",
+            "fecha_cita"
+          ],
+          "schema": []
+        }
+      },
+      "id": "marcar-recordatorio_enviado-(activar-con",
+      "name": "Marcar recordatorio_enviado (activar con el envío)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        0
+      ],
+      "notes": "Actívalo solo cuando el nodo de envío esté configurado. Marca recordatorio_enviado=si para no repetir.",
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Cada día a las 10:00": {
+      "main": [
+        [
+          {
+            "node": "Leer solicitudes de Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer solicitudes de Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Filtrar citas de mañana y preparar mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrar citas de mañana y preparar mensaje": {
+      "main": [
+        [
+          {
+            "node": "Enviar recordatorio (activar al configurar)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar recordatorio (activar al configurar)": {
+      "main": [
+        [
+          {
+            "node": "Marcar recordatorio_enviado (activar con el envío)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid"
+  },
+  "pinData": {}
+}
