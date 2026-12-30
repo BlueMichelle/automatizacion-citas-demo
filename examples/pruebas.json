@@ -1,1 +1,90 @@
-[{"descripcion":"Precio y duración -> intencion: precio_duracion","payload":{"canal":"demo","dia_preferido":"jueves por la tarde","mensaje":"Hola, ¿cuánto cuesta el laminado de cejas y cuánto dura?","nombre":"Ana Prueba","telefono":"600000000"}},{"descripcion":"Reserva -> intencion: reserva","payload":{"canal":"demo","dia_preferido":"viernes","mensaje":"Quiero reservar una limpieza facial el viernes","nombre":"Ana Prueba","telefono":"600000000"}},{"descripcion":"Cancelación -> intencion: cambio_cancelacion, paso a una persona","payload":{"canal":"demo","mensaje":"Necesito cancelar mi cita","nombre":"Ana Prueba","telefono":"600000000"}},{"descripcion":"Horario -> intencion: horario_ubicacion","payload":{"canal":"demo","mensaje":"¿Qué horario tenéis?","nombre":"Ana Prueba","telefono":"600000000"}}]
+[
+  {
+    "descripcion": "Precio y duración -> intencion: precio_duracion",
+    "payload": {
+      "canal": "demo",
+      "dia_preferido": "jueves por la tarde",
+      "mensaje": "Hola, ¿cuánto cuesta el laminado de cejas y cuánto dura?",
+      "nombre": "Ana Prueba",
+      "servicio": "laminado de cejas",
+      "telefono": "+34 600 000 000"
+    }
+  },
+  {
+    "descripcion": "Reserva completa -> intencion: reserva",
+    "payload": {
+      "canal": "demo",
+      "dia_preferido": "viernes por la mañana",
+      "mensaje": "Quiero reservar una limpieza facial el viernes por la mañana",
+      "nombre": "Laura Prueba",
+      "servicio": "limpieza facial",
+      "telefono": "+34 600 000 000"
+    }
+  },
+  {
+    "descripcion": "Reserva en día no disponible -> debe ofrecer alternativas",
+    "payload": {
+      "canal": "demo",
+      "dia_preferido": "domingo",
+      "mensaje": "¿Podéis darme cita para una manicura semipermanente el domingo?",
+      "nombre": "Marta Prueba",
+      "servicio": "manicura semipermanente",
+      "telefono": "+34 600 000 000"
+    }
+  },
+  {
+    "descripcion": "Cancelación -> intencion: cancelacion",
+    "payload": {
+      "canal": "demo",
+      "dia_preferido": "jueves 17:30",
+      "mensaje": "Necesito cancelar mi cita del jueves a las 17:30",
+      "nombre": "Ana Prueba",
+      "servicio": "laminado de cejas",
+      "telefono": "+34 600 000 000"
+    }
+  },
+  {
+    "descripcion": "Día 4: incompleto -> pide solo el dato que falta (día preferido)",
+    "payload": {
+      "canal": "demo",
+      "dia_preferido": "",
+      "mensaje": "Quiero reservar una limpieza facial",
+      "nombre": "Ana Prueba",
+      "servicio": "limpieza facial",
+      "telefono": "+34 600 000 000"
+    }
+  },
+  {
+    "descripcion": "Día 4: saludo -> no crea reserva",
+    "payload": {
+      "canal": "demo",
+      "dia_preferido": "",
+      "mensaje": "Hola, buenos días",
+      "nombre": "",
+      "servicio": "",
+      "telefono": "+34 600 000 000"
+    }
+  },
+  {
+    "descripcion": "Día 4: precio no aprobado -> pasa a una persona",
+    "payload": {
+      "canal": "demo",
+      "dia_preferido": "",
+      "mensaje": "¿Cuánto cuesta un tratamiento que no aparece en vuestra lista de precios?",
+      "nombre": "Ana Prueba",
+      "servicio": "",
+      "telefono": "+34 600 000 000"
+    }
+  },
+  {
+    "descripcion": "Día 4: urgencia -> prioridad alta y pasa a una persona",
+    "payload": {
+      "canal": "demo",
+      "dia_preferido": "hoy",
+      "mensaje": "Es urgente: necesito cambiar mi cita de hoy, por favor",
+      "nombre": "Ana Prueba",
+      "servicio": "limpieza facial",
+      "telefono": "+34 600 000 000"
+    }
+  }
+]
