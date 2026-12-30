@@ -1,12 +1,12 @@
 # Automatización de citas para negocios locales
 
-Sistema de automatización con **n8n** e integración de APIs para negocios que trabajan con citas (clínicas, estética, peluquerías…).
+Sistema de automatización con **n8n** e integración de APIs para negocios que trabajan con citas (clínicas estéticas, peluquerías, talleres...).
 
 Cuando un cliente escribe fuera de horario preguntando precio o si hay hueco, el sistema:
 
 1. **Responde al instante** con la información aprobada por el negocio (precio, duración, horario).
 2. **Registra la solicitud** (nombre, teléfono, servicio y día preferido) en Google Sheets como `pendiente_de_confirmar`.
-3. **Avisa al equipo** para que confirme el hueco. *(en construcción)*
+3. **Avisa al equipo** para que confirme el hueco.
 4. **Envía el recordatorio** el día antes de la cita. *(en construcción)*
 
 ## Límites por diseño
@@ -23,10 +23,12 @@ Automatizar no es sustituir a nadie: es que ninguna solicitud se pierda entre Wh
 Proyecto en construcción, día a día. Demo actual: **Clínica Estética Brisa** (negocio ficticio de Cartagena).
 
 - [x] Workflow n8n: recibir consulta → clasificar intención → responder → registrar en Google Sheets
-- [ ] Aviso al negocio cuando entra una solicitud
+- [x] Aviso al negocio cuando entra una solicitud
 - [ ] Recordatorio el día antes de la cita
-- [ ] Casos raros: mensajes incompletos y preguntas fuera de tema
+- [x] Casos raros: mensajes incompletos y preguntas fuera de tema
 - [ ] Vídeo demo de 2 minutos
+
+El aviso al negocio y los casos raros están hechos y probados con 8 casos (ver `examples/pruebas.json`). En construcción quedan los recordatorios y el vídeo demo.
 
 ## Cómo probarlo
 
@@ -45,4 +47,4 @@ n8n · Make · webhooks · APIs REST · Google Sheets · JavaScript
 
 ---
 
-Proyecto de [Michelaine Estefany Fingal](https://github.com/BlueMichelle) — desarrolladora Full Stack Junior especializada en automatización e IA aplicada.
+Proyecto de [Michelaine Estefany Fingal](https://github.com/BlueMichelle) — desarrolladora Full Stack
