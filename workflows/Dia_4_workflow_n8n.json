@@ -1,0 +1,163 @@
+{
+  "name": "Demo Clínica Estética Brisa — Día 4 (casos raros + aviso al negocio)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "demo-clinica-brisa",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-demo",
+      "name": "Recibir consulta",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const entrada = $input.first().json.body ?? $input.first().json;\nconst norm = s => (s||'').toString().toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').trim();\nconst mensajeOriginal = (entrada.mensaje||'').toString().trim();\nconst mensaje = norm(mensajeOriginal);\nconst servicios = {\n  'limpieza facial': { precio: 'precio de ejemplo: 45 €', duracion: '60 min', alias:['limpieza facial','limpieza de cutis'] },\n  'laminado de cejas': { precio: 'precio de ejemplo: 35 €', duracion: '45 min', alias:['laminado de cejas','laminado','cejas'] },\n  'manicura semipermanente': { precio: 'precio de ejemplo: 25 €', duracion: '60 min', alias:['manicura semipermanente','manicura','unas','uñas'] },\n};\nconst servicio = Object.keys(servicios).find(s => servicios[s].alias.some(a=>mensaje.includes(norm(a))) || norm(entrada.servicio).includes(s)) || '';\nconst campos = { nombre: entrada.nombre||'', telefono: entrada.telefono||'', servicio, dia_preferido: entrada.dia_preferido||'' };\nconst etiquetas = { nombre:'tu nombre', telefono:'tu teléfono', servicio:'el servicio que quieres', dia_preferido:'el día que prefieres' };\nlet datos_faltantes = Object.keys(campos).filter(k=>!String(campos[k]).trim());\nconst pedir = () => datos_faltantes.length ? ` Para dejarlo registrado solo me falta: ${datos_faltantes.map(k=>etiquetas[k]).join(', ')}.` : ' Ya tengo tus datos; el equipo te confirma el hueco enseguida.';\nlet intencion='consulta_general', respuesta='', necesita_humano=false, prioridad='normal';\nif (!mensajeOriginal) {\n  intencion='mensaje_vacio'; necesita_humano=false;\n  respuesta='Hola, parece que tu mensaje ha llegado vacío. ¿En qué puedo ayudarte: precio, horario o reservar una cita?';\n} else if (/urgente|emergencia|dolor|alergia|reaccion|sangr|embaraz|medic|diagnost|queja|reclam|enfad|muy mal/.test(mensaje)) {\n  intencion='paso_a_persona'; necesita_humano=true; prioridad='alta';\n  respuesta='Gracias por contarlo. Esto lo revisa directamente una persona del equipo, no lo resuelvo por aquí. Te contactamos en cuanto podamos; si es urgente, llámanos.';\n} else if (/cancelar|cambiar|anular|mover mi cita/.test(mensaje)) {\n  intencion='cambio_cancelacion'; necesita_humano=true;\n  respuesta='Claro, te paso con una persona del equipo para cambiar o cancelar tu cita.' + (datos_faltantes.filter(k=>['nombre','telefono'].includes(k)).length ? ' ¿Me confirmas tu nombre y teléfono?' : '');\n} else if (/precio|cuesta|cuanto|dura|tarifa/.test(mensaje)) {\n  if (servicio) { intencion='precio_duracion'; respuesta=`El servicio de ${servicio} dura ${servicios[servicio].duracion} (${servicios[servicio].precio}).`+pedir(); }\n  else { intencion='precio_sin_servicio_aprobado'; necesita_humano=true; respuesta='No quiero darte un precio que no esté confirmado por el equipo. Dime qué servicio buscas y te lo confirman enseguida.'; }\n} else if (/reservar|cita|hueco|disponible|quiero ir/.test(mensaje)) {\n  intencion='reserva'; respuesta='Perfecto, te lo dejo registrado sin prometer el hueco hasta que el equipo lo confirme.'+pedir();\n} else if (/horario|donde|direccion|abris|abierto|cerrado/.test(mensaje)) {\n  intencion='horario_ubicacion'; datos_faltantes=[];\n  respuesta='Estamos en Cartagena. Nuestro horario es de lunes a viernes de 10:00 a 20:00 y sábados de 10:00 a 14:00.';\n} else if (/hola|buenas|gracias/.test(mensaje) && mensaje.length<30) {\n  intencion='saludo'; datos_faltantes=[];\n  respuesta='¡Hola! Puedo ayudarte con precios, horario o dejar registrada tu solicitud de cita. ¿Qué necesitas?';\n} else {\n  intencion='fuera_de_tema'; necesita_humano=true;\n  respuesta='Eso se sale de lo que puedo responder con la información aprobada, así que lo dejo registrado para que te responda una persona del equipo.';\n}\nconst estado = necesita_humano ? 'pendiente_revision_humana' : 'pendiente_de_confirmar';\nconst aviso_negocio = `[${prioridad.toUpperCase()}] ${intencion} · ${campos.nombre||'sin nombre'} · ${campos.telefono||'sin teléfono'} · ${servicio||'sin servicio'} · ${campos.dia_preferido||'sin día'} · Canal: ${entrada.canal||'demo'} · Mensaje: \"${mensajeOriginal}\"${datos_faltantes.length?' · Faltan: '+datos_faltantes.join(', '):''}`;\nreturn [{ json: { fecha:new Date().toISOString(), canal:entrada.canal||'demo', nombre:campos.nombre, telefono:campos.telefono, servicio, dia_preferido:campos.dia_preferido, mensaje:mensajeOriginal, intencion, respuesta_sugerida:respuesta, estado, necesita_humano, prioridad, datos_faltantes:datos_faltantes.join(', '), aviso_negocio } }];"
+      },
+      "id": "clasificar",
+      "name": "Clasificar y responder",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "PEGA_AQUI_ID_HOJA_GOOGLE",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Solicitudes",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fecha": "={{ $json.fecha }}",
+            "canal": "={{ $json.canal }}",
+            "nombre": "={{ $json.nombre }}",
+            "telefono": "={{ $json.telefono }}",
+            "servicio": "={{ $json.servicio }}",
+            "dia_preferido": "={{ $json.dia_preferido }}",
+            "mensaje": "={{ $json.mensaje }}",
+            "intencion": "={{ $json.intencion }}",
+            "respuesta_sugerida": "={{ $json.respuesta_sugerida }}",
+            "estado": "={{ $json.estado }}",
+            "necesita_humano": "={{ $json.necesita_humano }}",
+            "prioridad": "={{ $json.prioridad }}",
+            "datos_faltantes": "={{ $json.datos_faltantes }}",
+            "aviso_negocio": "={{ $json.aviso_negocio }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "sheets",
+      "name": "Registrar en Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        0
+      ],
+      "notes": "Columnas: fecha, canal, nombre, telefono, servicio, dia_preferido, mensaje, intencion, respuesta_sugerida, estado, necesita_humano, prioridad, datos_faltantes, aviso_negocio"
+    },
+    {
+      "parameters": {
+        "sendTo": "PEGA_AQUI_CORREO_DEL_NEGOCIO",
+        "subject": "={{ '[Demo Brisa] ' + $json.aviso_negocio }}",
+        "message": "={{ $json.aviso_negocio + '\\n\\nRespuesta sugerida al cliente: ' + $json.respuesta_sugerida }}",
+        "options": {}
+      },
+      "id": "aviso-negocio",
+      "name": "Avisar al negocio (activar al configurar)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        0
+      ],
+      "disabled": true,
+      "notes": "Desactivado a propósito: conecta Gmail, pon el correo del negocio y actívalo. Hasta entonces el aviso queda en la columna aviso_negocio de Sheets."
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ respuesta: $json.respuesta_sugerida, estado: $json.estado, intencion: $json.intencion, necesita_humano: $json.necesita_humano }) }}",
+        "options": {}
+      },
+      "id": "responder",
+      "name": "Devolver respuesta",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Recibir consulta": {
+      "main": [
+        [
+          {
+            "node": "Clasificar y responder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificar y responder": {
+      "main": [
+        [
+          {
+            "node": "Registrar en Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar en Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Avisar al negocio (activar al configurar)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar al negocio (activar al configurar)": {
+      "main": [
+        [
+          {
+            "node": "Devolver respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
